@@ -1,0 +1,254 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+# --------------------------------------------------
+# Iterate Map Function
+# --------------------------------------------------
+
+def iterate(map_function, initial_state, steps, parameters):
+    trajectory = [initial_state]
+    state = initial_state
+
+    for k in range(steps):
+        state = map_function(state, parameters)
+        trajectory.append(state)
+
+    return np.array(trajectory)
+
+
+# --------------------------------------------------
+# Definitions of Maps
+# --------------------------------------------------
+
+def logistic_map(x, r):
+    next_x = r * x * (1 - x)
+    return next_x
+
+
+def tent_map(x, mu):
+    if x < 0.5:
+        next_x = mu * x
+    else:
+        next_x = mu * (1 - x)
+
+    return next_x
+
+
+def henon_map(state, parameters):
+    x = state[0]
+    y = state[1]
+
+    a = parameters[0]
+    b = parameters[1]
+
+    next_x = 1 - a * x**2 + y
+    next_y = b * x
+
+    return [next_x, next_y]
+
+
+def standard_map(state, K):
+    theta = state[0]
+    p = state[1]
+
+    next_p = (p + K * np.sin(theta)) % (2 * np.pi)
+    next_theta = (theta + next_p) % (2 * np.pi)
+
+    return [next_theta, next_p]
+
+
+# --------------------------------------------------
+# Iterations
+# --------------------------------------------------
+
+steps = 5000
+
+time_steps = 100
+k = np.arange(time_steps + 1)
+
+transient = 500
+
+
+# --------------------------------------------------
+# Logistic map
+# --------------------------------------------------
+
+r_values = [2.5, 3.2, 4.0]
+x0 = 0.2
+
+fig, axes = plt.subplots(3, 2, figsize=(12, 10))
+
+for row in range(len(r_values)):
+    r = r_values[row]
+
+    x = iterate(logistic_map, x0, steps, r)
+
+    # Time series:
+    axes[row, 0].plot(
+        k, x[:time_steps + 1],
+        color="blue", linewidth=0.8,
+        marker=".", markersize=3
+    )
+    axes[row, 0].set_title(f"Logistic map: r = {r}")
+    axes[row, 0].set_xlabel("k")
+    axes[row, 0].set_ylabel(r"$x_k$")
+    axes[row, 0].set_ylim(0, 1)
+    axes[row, 0].grid(True, alpha=0.3)
+
+    # Time-delay plot: 
+    axes[row, 1].scatter(
+        x[transient:-1], x[transient + 1:],
+        color="blue", s=5
+    )
+    axes[row, 1].set_title("Time-delay plot")
+    axes[row, 1].set_xlabel(r"$x_k$")
+    axes[row, 1].set_ylabel(r"$x_{k+1}$")
+    axes[row, 1].set_xlim(0, 1)
+    axes[row, 1].set_ylim(0, 1)
+    axes[row, 1].grid(True, alpha=0.3)
+
+fig.suptitle("Logistic map: initial state x₀ = 0.2")
+fig.tight_layout()
+fig.savefig("logistic_map.png", dpi=300)
+plt.show()
+
+
+# --------------------------------------------------
+# Tent map
+# --------------------------------------------------
+
+mu_values = [0.8, 1.2, 1.9]
+x0 = 0.2
+
+fig, axes = plt.subplots(3, 2, figsize=(12, 10))
+
+for row in range(len(mu_values)):
+    mu = mu_values[row]
+
+    x = iterate(tent_map, x0, steps, mu)
+
+    # Time series:
+    axes[row, 0].plot(
+        k, x[:time_steps + 1],
+        color="green", linewidth=0.8,
+        marker=".", markersize=3
+    )
+    axes[row, 0].set_title(f"Tent map: mu = {mu}")
+    axes[row, 0].set_xlabel("k")
+    axes[row, 0].set_ylabel(r"$x_k$")
+    axes[row, 0].set_ylim(0, 1)
+    axes[row, 0].grid(True, alpha=0.3)
+
+    # Time-delay plot: 
+    axes[row, 1].scatter(
+        x[transient:-1], x[transient + 1:],
+        color="green", s=5
+    )
+    axes[row, 1].set_title("Time-delay plot")
+    axes[row, 1].set_xlabel(r"$x_k$")
+    axes[row, 1].set_ylabel(r"$x_{k+1}$")
+    axes[row, 1].set_xlim(0, 1)
+    axes[row, 1].set_ylim(0, 1)
+    axes[row, 1].grid(True, alpha=0.3)
+
+fig.suptitle("Tent map: initial state x₀ = 0.2")
+fig.tight_layout()
+fig.savefig("tent_map.png", dpi=300)
+plt.show()
+
+
+# --------------------------------------------------
+# Hénon map
+# --------------------------------------------------
+
+a_values = [0.5, 1.0, 1.4]
+b = 0.3
+initial_state = [0.0, 0.0]
+
+fig, axes = plt.subplots(3, 2, figsize=(12, 10))
+
+for row in range(len(a_values)):
+    a = a_values[row]
+    parameters = [a, b]
+
+    trajectory = iterate(
+        henon_map, initial_state, steps, parameters
+    )
+
+    x = trajectory[:, 0]
+    y = trajectory[:, 1]
+
+    # Time series of the first coordinate:
+    axes[row, 0].plot(
+        k, x[:time_steps + 1],
+        color="purple", linewidth=0.8,
+        marker=".", markersize=3
+    )
+    axes[row, 0].set_title(f"Hénon map: a = {a}, b = {b}")
+    axes[row, 0].set_xlabel("k")
+    axes[row, 0].set_ylabel(r"$x_k$")
+    axes[row, 0].grid(True, alpha=0.3)
+
+    # Phase portrait:
+    axes[row, 1].scatter(
+        x[transient:], y[transient:],
+        color="purple", s=5
+    )
+    axes[row, 1].set_title("Phase portrait")
+    axes[row, 1].set_xlabel(r"$x_k$")
+    axes[row, 1].set_ylabel(r"$y_k$")
+    axes[row, 1].grid(True, alpha=0.3)
+
+fig.suptitle("Hénon map: initial state (0, 0)")
+fig.tight_layout()
+fig.savefig("henon_map.png", dpi=300)
+plt.show()
+
+
+# --------------------------------------------------
+# Standard map
+# --------------------------------------------------
+
+K_values = [0.0, 0.5, 5.0]
+initial_state = [1.0, 1.0]
+
+fig, axes = plt.subplots(3, 2, figsize=(12, 10))
+
+for row in range(len(K_values)):
+    K = K_values[row]
+
+    trajectory = iterate(
+        standard_map, initial_state, steps, K
+    )
+
+    theta = trajectory[:, 0]
+    p = trajectory[:, 1]
+
+    # Time series of the first coordinate.
+    axes[row, 0].scatter(
+        k, theta[:time_steps + 1],
+        color="darkorange", s=12
+    )
+    axes[row, 0].set_title(f"Standard map: K = {K}")
+    axes[row, 0].set_xlabel("k")
+    axes[row, 0].set_ylabel(r"$\theta_k$")
+    axes[row, 0].set_ylim(0, 2 * np.pi)
+    axes[row, 0].grid(True, alpha=0.3)
+
+    # Phase portrait: 
+    axes[row, 1].scatter(
+        theta[transient:], p[transient:],
+        color="darkorange", s=3
+    )
+    axes[row, 1].set_title("Phase portrait")
+    axes[row, 1].set_xlabel(r"$\theta_k$")
+    axes[row, 1].set_ylabel(r"$p_k$")
+    axes[row, 1].set_xlim(0, 2 * np.pi)
+    axes[row, 1].set_ylim(0, 2 * np.pi)
+    axes[row, 1].grid(True, alpha=0.3)
+
+fig.suptitle("Standard map: initial state (1, 1)")
+fig.tight_layout()
+fig.savefig("standard_map.png", dpi=300)
+plt.show()
